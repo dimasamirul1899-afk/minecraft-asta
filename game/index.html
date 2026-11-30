@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravity Isles</title>
+<style>
+  :root {
+    --ink: #0a1120;
+    --panel: rgba(9, 17, 30, 0.62);
+    --panel-soft: rgba(9, 17, 30, 0.42);
+    --line: rgba(150, 205, 255, 0.20);
+    --mint: #8ef2d0;
+    --amber: #ffd27a;
+    --rose: #ff7a86;
+    --text: #e8f2ff;
+    --muted: rgba(210, 228, 248, 0.62);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #0a1120; color: var(--text);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+
+  #hud-top {
+    position: absolute; top: 18px; left: 18px; right: 18px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  #vitals { padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; min-width: 196px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .value { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+  .value.small { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+  #hearts { display: flex; gap: 4px; }
+  .heart {
+    width: 16px; height: 16px; display: inline-block;
+    background: var(--rose);
+    clip-path: polygon(50% 100%, 6% 46%, 6% 24%, 24% 8%, 50% 22%, 76% 8%, 94% 24%, 94% 46%);
+    filter: drop-shadow(0 0 6px rgba(255, 122, 134, 0.55));
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .heart.out { background: rgba(255, 255, 255, 0.16); filter: none; transform: scale(0.82); }
+
+  .chip {
+    display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+  .chip.shard { background: linear-gradient(160deg, #b6fff2, #35c9bf); transform: rotate(45deg); border-radius: 2px; }
+  .chip.block { background: linear-gradient(160deg, #b7d6a0, #6d8f57); }
+
+  #state { padding: 10px 14px; text-align: right; display: flex; flex-direction: column; gap: 6px; }
+  #gravity-line { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--mint); }
+  #gravity-line.flipped { color: var(--amber); }
+  #alt { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); }
+
+  #crosshair {
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    opacity: 0.9;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ""; position: absolute; background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
+  }
+  #crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
+  #crosshair::after { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
+  #crosshair.grab::before, #crosshair.grab::after { background: var(--amber); }
+
+  #hint {
+    position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%);
+    font-size: 12.5px; letter-spacing: 0.06em; color: rgba(232, 242, 255, 0.82);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); white-space: nowrap;
+  }
+
+  #hotbar {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    display: flex; gap: 7px; padding: 8px; border-radius: 14px;
+    background: var(--panel-soft); border: 1px solid var(--line); backdrop-filter: blur(6px);
+  }
+  .slot {
+    width: 54px; height: 58px; border-radius: 10px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px; position: relative;
+    border: 1px solid transparent; background: rgba(255, 255, 255, 0.03);
+    transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  }
+  .slot .swatch {
+    width: 24px; height: 24px; border-radius: 5px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 6px 8px rgba(255, 255, 255, 0.18);
+  }
+  .slot .key { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; }
+  .slot.on {
+    border-color: rgba(142, 242, 208, 0.6); background: rgba(142, 242, 208, 0.13);
+    transform: translateY(-4px);
+  }
+  .slot.on .key { color: var(--mint); }
+
+  #toast {
+    position: absolute; left: 50%; top: 22%; transform: translateX(-50%);
+    font-size: 14px; letter-spacing: 0.05em; padding: 9px 18px; border-radius: 999px;
+    background: rgba(8, 15, 26, 0.78); border: 1px solid var(--line);
+    opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* ---------- screens ---------- */
+  .screen {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(125% 95% at 50% 38%, rgba(9, 20, 34, 0.16), rgba(6, 12, 22, 0.58) 62%, rgba(4, 8, 15, 0.90) 100%);
+    z-index: 10;
+  }
+  .card { width: min(780px, 92vw); text-align: center; }
+
+  .kicker {
+    font-size: 12px; letter-spacing: 0.42em; text-transform: uppercase;
+    color: var(--mint); opacity: 0.85; margin-bottom: 14px;
+  }
+  h1 {
+    margin: 0 0 12px; font-size: clamp(44px, 8.4vw, 96px); line-height: 0.94;
+    letter-spacing: 0.05em; font-weight: 800; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff 8%, #a8f6e0 52%, #4fc6d8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 10px 30px rgba(79, 198, 216, 0.28));
+  }
+  .tagline {
+    font-size: clamp(14px, 1.7vw, 18px); color: rgba(238, 246, 255, 0.94);
+    max-width: 560px; margin: 0 auto 26px; line-height: 1.55;
+    text-shadow: 0 2px 14px rgba(2, 8, 16, 0.85), 0 1px 3px rgba(2, 8, 16, 0.7);
+  }
+  .tagline b { color: var(--amber); font-weight: 700; }
+
+  .howto {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px;
+    text-align: left; margin: 0 auto 28px; max-width: 640px;
+  }
+  .howto div {
+    font-size: 13.5px; color: rgba(232, 242, 255, 0.9); display: flex; gap: 10px; align-items: baseline;
+    text-shadow: 0 2px 10px rgba(2, 8, 16, 0.8);
+  }
+  kbd {
+    font-family: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.22);
+    border-bottom-width: 2px; border-radius: 6px; padding: 2px 7px; color: #ffffff;
+    white-space: nowrap;
+  }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.20em;
+    text-transform: uppercase; color: #05131c; cursor: pointer;
+    background: linear-gradient(180deg, #b7fbe2, #6fe3c0);
+    border: 0; border-radius: 999px; padding: 16px 46px;
+    box-shadow: 0 12px 30px rgba(111, 227, 192, 0.30);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(111, 227, 192, 0.42); filter: brightness(1.05); }
+  button:active { transform: translateY(0); }
+  .sub { margin-top: 16px; font-size: 12px; letter-spacing: 0.14em; color: rgba(205, 224, 245, 0.5); }
+
+  #over h1 { font-size: clamp(34px, 6vw, 68px); }
+  #over .kicker { color: var(--rose); }
+  #over.win .kicker { color: var(--mint); }
+  #over.win h1 { background: linear-gradient(180deg, #ffffff 8%, #b7fbe2 52%, #7fd0ff 100%); -webkit-background-clip: text; background-clip: text; }
+  #over .stats {
+    display: flex; gap: 34px; justify-content: center; margin: 4px 0 30px;
+  }
+  #over .stat { display: flex; flex-direction: column; gap: 4px; }
+  #over .stat b { font-size: 28px; font-weight: 800; }
+  #over .stat span { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  #over .why { font-size: 14px; color: rgba(222, 236, 250, 0.75); margin: 0 0 26px; }
+
+  #paused-note {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75);
+    padding: 12px 26px; border-radius: 999px; background: rgba(8, 15, 26, 0.72); border: 1px solid var(--line);
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hud-top">
+    <div id="vitals" class="panel">
+      <div class="row"><span class="label">Hearts</span><span id="hearts"></span></div>
+      <div class="row">
+        <span class="chip shard"></span>
+        <span class="value" id="shard-count">0</span>
+        <span class="value small" id="shard-goal">/ 16 shards</span>
+      </div>
+      <div class="row">
+        <span class="chip block"></span>
+        <span class="value" id="placed-count">0</span>
+        <span class="value small">blocks placed</span>
+      </div>
+    </div>
+    <div id="state" class="panel">
+      <div id="gravity-line">GRAVITY DOWN</div>
+      <div id="alt">ALT 0 M</div>
+      <div id="isle-line" class="label">AETHER ISLES</div>
+    </div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="hint">Left click mine &middot; right click place &middot; <b>G</b> flip gravity (1 shard)</div>
+  <div id="hotbar"></div>
+  <div id="toast"></div>
+</div>
+
+<div id="title" class="screen">
+  <div class="card">
+    <div class="kicker">A voxel sandbox with a sky for a floor</div>
+    <h1>Gravity<br>Isles</h1>
+    <p class="tagline">
+      Drift between shattered islands, mine what they are made of and build with it.
+      Spend a <b>shard</b> to swing gravity over and walk the underside of the world &mdash;
+      the riches grow where the sky is the ground.
+    </p>
+    <div class="howto">
+      <div><kbd>W A S D</kbd> walk &middot; <kbd>Space</kbd> hop &middot; <kbd>Shift</kbd> sprint</div>
+      <div><kbd>Mouse</kbd> look &middot; <kbd>Left</kbd> mine &middot; <kbd>Right</kbd> place</div>
+      <div><kbd>1</kbd>–<kbd>8</kbd> pick a block &middot; <kbd>Wheel</kbd> cycle</div>
+      <div><kbd>G</kbd> flip gravity &middot; costs 1 shard</div>
+      <div><kbd>M</kbd> mute &middot; <kbd>Esc</kbd> release the mouse</div>
+      <div>Fall into the void and you lose a heart.</div>
+    </div>
+    <button id="start">Enter the isles</button>
+    <div class="sub">Gather 16 shards before your three hearts run out.</div>
+  </div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="card">
+    <div class="kicker" id="over-kicker">The void took you</div>
+    <h1 id="over-title">Isle Lost</h1>
+    <p class="why" id="over-why"></p>
+    <div class="stats">
+      <div class="stat"><b id="over-shards">0</b><span>Shards</span></div>
+      <div class="stat"><b id="over-placed">0</b><span>Placed</span></div>
+      <div class="stat"><b id="over-time">0:00</b><span>Time</span></div>
+    </div>
+    <button id="restart">Sail again</button>
+  </div>
+</div>
+
+<div id="paused-note" class="hidden">Click to keep exploring</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
