@@ -141,8 +141,10 @@ class Game {
   }
 
   selectBlock(index) {
-    this.selected = index;
-    this.hud.setSelected(index);
+    // The wheel wraps, but a click handler or a short hotbar must never leave
+    // the selection pointing outside HOTBAR.
+    this.selected = clamp(Math.floor(index), 0, HOTBAR.length - 1);
+    this.hud.setSelected(this.selected);
   }
 
   /** Where the eye is pointing, as a block and the face it would attach to. */
@@ -303,6 +305,9 @@ class Game {
 
   showOver(opts) {
     this.hud.hide();
+    // Drop the aimed-block outline: nothing is under the crosshair while the
+    // result card is up, and the frame behind it should not glow.
+    this.target = null;
     document.getElementById('over-kicker').textContent = opts.kicker;
     document.getElementById('over-title').textContent = opts.title;
     document.getElementById('over-why').textContent = opts.why;

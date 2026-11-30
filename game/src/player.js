@@ -184,7 +184,8 @@ export class Player {
     this.syncBox();
 
     const horiz = Math.hypot(this.vel[0], this.vel[2]);
-    if (this.onGround && horiz > 0.4) this.bob += dt * horiz * 1.5;
+    // Keep the head-bob phase bounded; Math.sin loses precision on huge angles.
+    if (this.onGround && horiz > 0.4) this.bob = (this.bob + dt * horiz * 1.5) % (Math.PI * 2);
     return this.onGround;
   }
 
@@ -220,7 +221,9 @@ export class Player {
     this.g = newG;
     this.pos[1] = feet;
     this.vel[0] = this.vel[1] = this.vel[2] = 0;
-    this.onGround = true;
+    // Standing on the far face only when the swing actually crossed rock; a
+    // flip in open air leaves the player falling in the new direction.
+    this.onGround = hit !== null;
     this.syncBox();
     return { ok: true, grounded: hit !== null };
   }

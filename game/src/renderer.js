@@ -284,7 +284,7 @@ export class Renderer {
     this.chunks = [];
     for (let cz = 0; cz < world.chunkZ; cz++) {
       for (let cx = 0; cx < world.chunkX; cx++) {
-        this.chunks.push({ cx, cz, vao: null, posBuf: null, colBuf: null, idxBuf: null, count: 0, built: false });
+        this.chunks.push({ cx, cz, vao: null, posBuf: null, colBuf: null, idxBuf: null, count: 0 });
       }
     }
     world.markAllDirty();
@@ -337,7 +337,6 @@ export class Renderer {
     gl.bindVertexArray(null);
 
     chunk.count = mesh.count;
-    chunk.built = true;
   }
 
   resize() {
@@ -355,8 +354,10 @@ export class Renderer {
   /**
    * camera: { pos: [x,y,z], forward: [x,y,z], up: [x,y,z], fov }
    * target: { x, y, z } block under the crosshair, or null
+   *
+   * Everything is redrawn each call; the caller owns timing.
    */
-  frame(camera, target, time) {
+  frame(camera, target) {
     const gl = this.gl;
     this.resize();
     const aspect = this.width / this.height;

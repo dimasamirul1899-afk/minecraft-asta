@@ -43,7 +43,10 @@ export class World {
     return true;
   }
 
-  /** Mark the chunk holding (x,z) dirty, plus neighbours the face touches. */
+  /**
+   * Mark the chunk holding (x,z) dirty, plus all eight neighbours: a face can
+   * sit on any edge or corner, and ambient occlusion reads the diagonals too.
+   */
   touch(x, z) {
     const cx = Math.floor(x / CHUNK);
     const cz = Math.floor(z / CHUNK);
@@ -65,6 +68,7 @@ export class World {
 
   /** Highest solid block inside a column, or -1. Used for spawning. */
   surfaceY(x, z, from = this.height - 1) {
+    if (from < 0) return -1;
     for (let y = Math.min(from, this.height - 1); y >= 0; y--) {
       if (this.solid(x, y, z)) return y;
     }
@@ -74,6 +78,10 @@ export class World {
   /**
    * Walk a ray through the grid (Amanatides–Woo) and report the first solid
    * block it meets, with the face normal pointing back at the caster.
+   *
+   * A component of the direction that is zero never crosses a cell boundary on
+   * that axis, so its step distance is Infinity rather than 0 * Infinity (NaN),
+   * which would otherwise stall the walk when the origin sits on a grid plane.
    */
   raycast(ox, oy, oz, dx, dy, dz, maxDistance) {
     let x = Math.floor(ox);
@@ -87,9 +95,10 @@ export class World {
     const tDeltaY = inv(dy);
     const tDeltaZ = inv(dz);
     const boundary = (o, cell, step) => (step > 0 ? cell + 1 - o : o - cell);
-    let tMaxX = boundary(ox, x, stepX) * tDeltaX;
-    let tMaxY = boundary(oy, y, stepY) * tDeltaY;
-    let tMaxZ = boundary(oz, z, stepZ) * tDeltaZ;
+    const stepDistance = (v, tDelta, o, cell, step) => (v === 0 ? Infinity : boundary(o, cell, step) * tDelta);
+    let tMaxX = stepDistance(dx, tDeltaX, ox, x, stepX);
+    let tMaxY = stepDistance(dy, tDeltaY, oy, y, stepY);
+    let tMaxZ = stepDistance(dz, tDeltaZ, oz, z, stepZ);
     let nx = 0;
     let ny = 0;
     let nz = 0;

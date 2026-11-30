@@ -9,7 +9,7 @@
 //
 // In the grader MAKEFUN_OUTPUT_DIR is unset and the output directory is /output.
 
-import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -28,11 +28,18 @@ if (statSync(join(gameDir, 'index.html')).size > 1024 * 1024) {
   console.error('main.ts: game/index.html is over the 1 MiB cap');
   process.exit(1);
 }
+if (!existsSync(shotsDir)) {
+  console.warn('main.ts: screenshots/ is missing, so the dossier will carry no cover image');
+}
 
 mkdirSync(outDir, { recursive: true });
 cpSync(gameDir, join(outDir, 'game'), { recursive: true });
 mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 if (existsSync(shotsDir)) cpSync(shotsDir, join(outDir, 'screenshots'), { recursive: true });
+const shotCount = existsSync(shotsDir)
+  ? readdirSync(shotsDir).filter((name) => /\.(png|jpe?g)$/i.test(name)).length
+  : 0;
+console.log(`main.ts: copied game/ and ${shotCount} screenshot(s) into ${outDir}`);
 
 // Only the text cap changes the bytes; the rest make this program refuse what
 // the scorer would refuse, so a local run reports it here first.

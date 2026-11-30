@@ -16,9 +16,16 @@ export class Sound {
     }
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return null;
-    this.ctx = new Ctor();
+    // A browser can refuse a context (privacy settings, no audio device). Sound
+    // is decoration: if it fails, the game plays on silently.
+    try {
+      this.ctx = new Ctor();
+    } catch {
+      return null;
+    }
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.5;
+    // A player who muted before the context existed must stay muted.
+    this.master.gain.value = this.muted ? 0 : 0.5;
     this.master.connect(this.ctx.destination);
 
     const len = Math.floor(this.ctx.sampleRate * 0.6);

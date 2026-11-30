@@ -52,10 +52,6 @@ const LAYOUT = [
   { x: 76, y: 15, z: 74, rx: 5, rz: 5, depth: 4, trees: 0, ore: 2 },
 ];
 
-function clamp(v, lo, hi) {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
 /**
  * Fill `world` with islands and return what the game needs to know about them:
  * their footprints, the spawn point and how many shard blocks exist.
@@ -107,10 +103,9 @@ export function generateWorld(world, seed) {
           const pocket = 1 + Math.floor(rng() * 3);
           for (let k = 0; k < pocket; k++) {
             const py = bottom + 1 + Math.floor(rng() * 3);
-            if (world.solid(x, py, z)) {
-              world.set(x, py, z, SHARD);
-              shardBlocks++;
-            }
+            // Count only crystal that actually replaced rock, so the tally the
+            // game reports matches the blocks in the world.
+            if (world.solid(x, py, z) && world.set(x, py, z, SHARD)) shardBlocks++;
           }
         }
       }
@@ -130,8 +125,10 @@ export function generateWorld(world, seed) {
         const y = start - (1 + Math.floor((k - 1) * 1.6));
         if (y < 1) break;
         const wide = k < len * 0.5;
-        world.set(sx, y, sz, k === len ? SHARD : EMBER);
-        if (k === len) shardBlocks++;
+        const tip = k === len;
+        // set() returns false when the cell already held that id; only a real
+        // new crystal block should join the count.
+        if (world.set(sx, y, sz, tip ? SHARD : EMBER) && tip) shardBlocks++;
         if (wide) {
           world.set(sx + 1, y, sz, EMBER);
           world.set(sx, y, sz + 1, EMBER);
@@ -200,8 +197,7 @@ export function generateWorld(world, seed) {
     for (let k = 0; k < 4; k++) {
       const bx = ox + (k % 2);
       const bz = oz + (k % 3 === 0 ? 1 : 0);
-      world.set(bx, oy + Math.floor(k / 2), bz, SHARD);
-      shardBlocks++;
+      if (world.set(bx, oy + Math.floor(k / 2), bz, SHARD)) shardBlocks++;
     }
   }
 
@@ -222,5 +218,3 @@ export function nearestIsland(islands, x, y, z) {
   }
   return best;
 }
-
-export { clamp };

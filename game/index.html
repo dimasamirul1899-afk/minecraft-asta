@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a1120">
+<meta name="description" content="Gravity Isles: a voxel sandbox where a shard flips gravity so you can walk the underside of the sky islands.">
 <title>Gravity Isles</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --ink: #0a1120;
@@ -214,7 +218,7 @@
   <div id="crosshair"></div>
   <div id="hint">Left click mine &middot; right click place &middot; <b>G</b> flip gravity (1 shard)</div>
   <div id="hotbar"></div>
-  <div id="toast"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <div id="title" class="screen">

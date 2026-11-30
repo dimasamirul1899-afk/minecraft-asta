@@ -43,19 +43,22 @@ export class Hud {
     this.handEl = document.createElement('span');
     this.handEl.className = 'value small';
     goal.parentElement.appendChild(this.handEl);
+    // The goal never changes during a run, so the label is set once here.
+    goal.textContent = `/ ${this.goal} shards`;
 
     hotbar.textContent = '';
     HOTBAR.forEach((id, i) => {
       const def = BLOCKS[id];
       const slot = document.createElement('div');
       slot.className = 'slot';
+      slot.title = def.name;
+      slot.setAttribute('aria-label', `${i + 1}: ${def.name}`);
       const swatch = document.createElement('div');
       swatch.className = 'swatch';
       swatch.style.background = `linear-gradient(150deg, ${def.swatch}, ${shade(def.swatch)})`;
       const key = document.createElement('div');
       key.className = 'key';
       key.textContent = String(i + 1);
-      slot.title = def.name;
       slot.appendChild(swatch);
       slot.appendChild(key);
       hotbar.appendChild(slot);
@@ -77,7 +80,6 @@ export class Hud {
 
   setShards(gathered, hand) {
     this.el.shards.textContent = String(gathered);
-    this.el.goal.textContent = `/ ${this.goal} shards`;
     this.handEl.textContent = `· ${hand} in hand`;
   }
 

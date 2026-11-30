@@ -3,7 +3,7 @@
 // real frame of the game. Every vantage is found by querying the terrain, not by
 // guessing coordinates. None of this runs during normal play.
 
-import { MOSSCAP, LOAM, SLATE, BARK, CANOPY, SHARD, GLIMMER, AIR } from './blocks.js';
+import { LOAM, SLATE, BARK, CANOPY, SHARD, GLIMMER, AIR } from './blocks.js';
 
 /** First air block above the ground in a column, or -1 when there is no ground. */
 function columnTop(world, x, z) {
@@ -13,7 +13,8 @@ function columnTop(world, x, z) {
 
 /** Lowest solid block in a column: the island's underside. */
 function columnBottom(world, x, z) {
-  for (let y = 0; y < world.height; y++) if (world.solid(x, y, z)) return y;
+  // Generation never fills y = 0, so the search can start one above the floor.
+  for (let y = 1; y < world.height; y++) if (world.solid(x, y, z)) return y;
   return -1;
 }
 
@@ -277,5 +278,3 @@ export function enterShot(game, name, seed) {
     });
   }
 }
-
-export { MOSSCAP };

@@ -2,6 +2,7 @@
 // a per-face colour, so the palette is what gives the isles their look. Colours
 // are 0..1 sRGB triples: `top` is what you see from above, `bottom` from below
 // (only ever visible when gravity is flipped), `side` for the four upright faces.
+// `glow` marks a block as emissive, so the mesher lifts its own faces.
 
 export const AIR = 0;
 
@@ -14,7 +15,10 @@ export const CANOPY = 6;
 export const SHARD = 7;
 export const GLIMMER = 8;
 
-/** Blocks the player can carry and place, in hotbar order. */
+/**
+ * Blocks the player can carry and place, in hotbar order. Index i is picked by
+ * the digit key i + 1 (1..8), so this array and the HUD slots stay in step.
+ */
 export const HOTBAR = [MOSSCAP, LOAM, SLATE, EMBER, BARK, CANOPY, SHARD, GLIMMER];
 
 export const BLOCKS = [
@@ -61,11 +65,15 @@ export const BLOCKS = [
   },
 ];
 
-/** How hard a block is to see through: 0 for blocks nothing shows through. */
+/**
+ * Whether a block id blocks movement and hides the faces behind it. Air is the
+ * only empty id, so this is simply "anything that is not AIR".
+ */
 export function isSolid(id) {
   return id !== AIR;
 }
 
+/** The colour a face gets for its outward vertical direction: 1 top, -1 bottom. */
 export function faceColor(def, axis) {
   if (axis === 1) return def.top;
   if (axis === -1) return def.bottom;

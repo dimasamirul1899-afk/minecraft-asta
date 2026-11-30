@@ -60,9 +60,15 @@ export class Input {
 
   lock() {
     if (this.locked) return;
-    const p = this.canvas.requestPointerLock?.();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => { this.pointerLockFailed = true; });
+    // A browser can refuse the request (an embedded frame, a lost gesture) or
+    // throw outright; the click-handler path must never break either way.
+    try {
+      const p = this.canvas.requestPointerLock?.();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { this.pointerLockFailed = true; });
+      }
+    } catch {
+      this.pointerLockFailed = true;
     }
   }
 
@@ -72,7 +78,7 @@ export class Input {
 
   onKeyDown(e) {
     const code = e.code;
-    if (code === 'Space' || code === 'Tab') e.preventDefault();
+    if (code === 'Space' || code === 'Tab' || code.startsWith('Arrow')) e.preventDefault();
     if (!this.keys.has(code)) {
       if (code === 'KeyG') this.handlers.onFlip?.();
       else if (code === 'KeyM') this.handlers.onMute?.();

@@ -3,7 +3,7 @@
 // at, and the ambient occlusion of the three neighbours around that corner.
 // Emissive blocks (shards, glimmers) ignore occlusion and get a lift.
 
-import { AIR, BLOCKS, SHARD, GLIMMER, faceColor } from './blocks.js';
+import { AIR, BLOCKS, faceColor } from './blocks.js';
 import { CHUNK } from './world.js';
 
 // n = outward normal, t1/t2 = tangents across the face, corners = the four
@@ -18,6 +18,8 @@ const FACES = [
   { n: [0, 0, -1], t1: [1, 0, 0], t2: [0, 1, 0], shade: 0.66, corners: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]] },
 ];
 
+// How much of a face's light survives with 0, 1, 2 or 3 of its corner's
+// neighbours solid: the single-neighbour levels still read as edges.
 const AO_LEVEL = [0.55, 0.74, 0.88, 1.0];
 
 function tintHash(x, y, z) {
@@ -154,5 +156,3 @@ function clampByte(v) {
   const n = Math.round(v * 255);
   return n < 0 ? 0 : n > 255 ? 255 : n;
 }
-
-export { SHARD, GLIMMER };
